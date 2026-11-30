@@ -15,8 +15,10 @@ jobs:
       - name: Build
         run: |
           M="make O=out ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CLANG_TRIPLE=aarch64-linux-gnu-"
-          $M vendor/bengal-perf_defconfig vendor/xiaomi/spes.config
-          $M -j$(nproc) 2>&1 | tee build.log
+          $M vendor/bengal-perf_defconfig < /dev/null
+          scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/vendor/xiaomi/spes.config
+          $M olddefconfig < /dev/null
+          $M -j$(nproc) < /dev/null 2>&1 | tee build.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
