@@ -1,0 +1,27 @@
+name: Build Kernel
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: prebuilt
+          fetch-depth: 1
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm bc bison flex libssl-dev libelf-dev dwarves cpio python3 gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+      - name: Build
+        run: |
+          M="make O=out ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CLANG_TRIPLE=aarch64-linux-gnu-"
+          $M vendor/bengal-perf_defconfig vendor/xiaomi/spes.config
+          $M -j$(nproc) 2>&1 | tee build.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kernel-out
+          path: |
+            build.log
+            out/arch/arm64/boot/Image*
+            out/arch/arm64/boot/dts/**/*.dtb
